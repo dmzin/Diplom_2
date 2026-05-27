@@ -8,6 +8,7 @@ import model.User;
 import model.UserCredentials;
 import steps.UserSteps;
 
+import static org.apache.http.HttpStatus.*;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
@@ -31,7 +32,7 @@ public class LoginUserTest {
 
         userSteps.login(credentials)
                 .then()
-                .statusCode(200)
+                .statusCode(SC_OK)
                 .body("success", equalTo(true))
                 .body("user", notNullValue())
                 .body("accessToken", notNullValue());
@@ -45,7 +46,7 @@ public class LoginUserTest {
 
         userSteps.login(wrongCredentials)
                 .then()
-                .statusCode(401)
+                .statusCode(SC_UNAUTHORIZED)
                 .body("success", equalTo(false))
                 .body("message", equalTo("email or password are incorrect"));
     }
@@ -58,7 +59,7 @@ public class LoginUserTest {
 
         userSteps.login(wrongCredentials)
                 .then()
-                .statusCode(401)
+                .statusCode(SC_UNAUTHORIZED)
                 .body("success", equalTo(false))
                 .body("message", equalTo("email or password are incorrect"));
     }
@@ -71,7 +72,7 @@ public class LoginUserTest {
 
         userSteps.login(nonExistent)
                 .then()
-                .statusCode(401)
+                .statusCode(SC_UNAUTHORIZED)
                 .body("success", equalTo(false))
                 .body("message", equalTo("email or password are incorrect"));
     }

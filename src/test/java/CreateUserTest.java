@@ -1,13 +1,14 @@
 import io.qameta.allure.Description;
 import io.qameta.allure.junit4.DisplayName;
-import io.restassured.response.Response;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import data.UserData;
 import model.User;
+import model.UserCredentials;
 import steps.UserSteps;
 
+import static org.apache.http.HttpStatus.*;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
@@ -15,7 +16,6 @@ public class CreateUserTest {
 
     private final UserSteps userSteps = new UserSteps();
     private User user;
-    private String accessToken;
 
     @Before
     public void setUp() {
@@ -26,24 +26,23 @@ public class CreateUserTest {
     @DisplayName("Создание уникального пользователя")
     @Description("Проверяем, что уникальный пользователь создаётся и возвращается код 200 и success: true")
     public void createUserSuccess() {
-        Response response = userSteps.register(user);
-        response.then()
-                .statusCode(200)
+        userSteps.register(user)
+                .then()
+                .statusCode(SC_OK)
                 .body("success", equalTo(true))
                 .body("user", notNullValue())
                 .body("accessToken", notNullValue());
-        accessToken = userSteps.extractAccessToken(response);
     }
 
     @Test
     @DisplayName("Создание уже зарегистрированного пользователя")
     @Description("При попытке создать пользователя с уже существующим email возвращается 403")
     public void createDuplicateUserReturns403() {
-        accessToken = userSteps.registerAndGetToken(user);
+        userSteps.register(user);
 
         userSteps.register(user)
                 .then()
-                .statusCode(403)
+                .statusCode(SC_FORBIDDEN)
                 .body("success", equalTo(false))
                 .body("message", equalTo("User already exists"));
     }
@@ -56,7 +55,7 @@ public class CreateUserTest {
 
         userSteps.register(noEmail)
                 .then()
-                .statusCode(403)
+                .statusCode(SC_FORBIDDEN)
                 .body("success", equalTo(false))
                 .body("message", equalTo("Email, password and name are required fields"));
     }
@@ -69,7 +68,7 @@ public class CreateUserTest {
 
         userSteps.register(noPassword)
                 .then()
-                .statusCode(403)
+                .statusCode(SC_FORBIDDEN)
                 .body("success", equalTo(false))
                 .body("message", equalTo("Email, password and name are required fields"));
     }
@@ -82,19 +81,21 @@ public class CreateUserTest {
 
         userSteps.register(noName)
                 .then()
-                .statusCode(403)
+                .statusCode(SC_FORBIDDEN)
                 .body("success", equalTo(false))
                 .body("message", equalTo("Email, password and name are required fields"));
     }
 
     @After
     public void tearDown() {
-        if (accessToken != null) {
-            try {
-                userSteps.deleteUser(accessToken);
-            } catch (Exception e) {
-                e.printStackTrace();
+        try {
+            UserCredentials credentials = UserData.getCredentials(user);
+            String token = userSteps.extractAccessToken(userSteps.login(credentials));
+            if (token != null) {
+                userSteps.deleteUser(token);
             }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 }

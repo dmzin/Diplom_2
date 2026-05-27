@@ -1,6 +1,7 @@
 import io.qameta.allure.Description;
 import io.qameta.allure.junit4.DisplayName;
 import org.junit.After;
+import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import data.OrderData;
@@ -12,6 +13,7 @@ import steps.UserSteps;
 
 import java.util.List;
 
+import static org.apache.http.HttpStatus.*;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
@@ -27,11 +29,12 @@ public class CreateOrderTest {
     public static void fetchIngredients() {
         OrderSteps steps = new OrderSteps();
         io.restassured.response.Response response = steps.getIngredients();
-        response.then().statusCode(200);
+        response.then().statusCode(SC_OK);
         validIngredientIds = steps.getIngredientIds(response);
     }
 
-    private void registerUser() {
+    @Before
+    public void setUp() {
         user = UserData.getRandomUser();
         accessToken = userSteps.registerAndGetToken(user);
     }
@@ -40,12 +43,11 @@ public class CreateOrderTest {
     @DisplayName("Создание заказа с авторизацией и ингредиентами")
     @Description("Проверяем, что заказ создаётся с кодом 200 и возвращается success: true")
     public void createOrderWithAuthAndIngredientsSuccess() {
-        registerUser();
         Order order = OrderData.getOrderWithIngredients(validIngredientIds);
 
         orderSteps.createOrderWithAuth(order, accessToken)
                 .then()
-                .statusCode(200)
+                .statusCode(SC_OK)
                 .body("success", equalTo(true))
                 .body("order", notNullValue())
                 .body("name", notNullValue());
@@ -59,7 +61,7 @@ public class CreateOrderTest {
 
         orderSteps.createOrderWithoutAuth(order)
                 .then()
-                .statusCode(200)
+                .statusCode(SC_OK)
                 .body("success", equalTo(true))
                 .body("order", notNullValue());
     }
@@ -68,24 +70,24 @@ public class CreateOrderTest {
     @DisplayName("Создание заказа без поля ingredients — ошибка 400")
     @Description("Если поле ingredients отсутствует в теле запроса, ответ должен быть 400")
     public void createOrderWithNullIngredientsReturns400() {
-        registerUser();
         Order order = OrderData.getOrderWithNullIngredients();
 
         orderSteps.createOrderWithAuth(order, accessToken)
                 .then()
-                .statusCode(400)
-                .body("success", equalTo(false));
+                .statusCode(SC_BAD_REQUEST)
+                .body("success", equalTo(false))
+                .body("message", equalTo("Ingredient ids must be provided"));
     }
 
     @Test
-    @DisplayName("Создание заказа с невалидным хешем — баг сервера 500")
-    @Description("Невалидный хеш вызывает Internal Server Error — баг API")
+    @DisplayName("Создание заказа с невалидным хешем ингредиентов — баг сервера 500")
+    @Description("Невалидный хеш вызывает Internal Server Error — баг сервера")
     public void createOrderWithInvalidHashReturns500() {
-        registerUser();
         Order order = OrderData.getOrderWithInvalidHash();
+
         orderSteps.createOrderWithAuth(order, accessToken)
                 .then()
-                .statusCode(500);
+                .statusCode(SC_INTERNAL_SERVER_ERROR);
     }
 
     @After
