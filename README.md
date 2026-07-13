@@ -1,66 +1,164 @@
-# Diplom_2 — API автотесты для Stellar Burgers
+# API Test Automation — Stellar Burgers
 
-Набор автоматизированных API-тестов для сервиса космической бургерной [Stellar Burgers](https://stellarburgers.education-services.ru/).
+[![Java 11](https://img.shields.io/badge/Java-11-ED8B00?logo=openjdk&logoColor=white)](https://adoptium.net/)
+[![JUnit 4](https://img.shields.io/badge/JUnit-4.13.2-25A162?logo=junit5&logoColor=white)](https://junit.org/junit4/)
+[![REST Assured](https://img.shields.io/badge/REST%20Assured-5.3.1-64BC4B?style=flat-square)](https://rest-assured.io/)
+[![Allure](https://img.shields.io/badge/Allure-2.21.0-EB4D4D?style=flat-square)](https://docs.qameta.io/allure-report/)
+[![Jackson](https://img.shields.io/badge/Jackson-2.15.2-000000?style=flat-square)](https://github.com/FasterXML/jackson)
+[![Lombok](https://img.shields.io/badge/Lombok-1.18.28-FF6F00?style=flat-square)](https://projectlombok.org/)
+[![JavaFaker](https://img.shields.io/badge/JavaFaker-1.0.2-FF9800?style=flat-square)](https://github.com/DiUS/java-faker)
+[![Maven](https://img.shields.io/badge/Maven-3-C71A36?style=flat-square&logo=apache-maven)](https://maven.apache.org)
 
-## Стек технологий
+Automated REST API test suite for **Stellar Burgers** — an online burger ordering service. The project validates the core backend functionality responsible for user registration, authentication, and order creation, covering both positive scenarios and error handling.
 
-| Технология | Версия |
+Built with **REST Assured** and **JUnit 4**, the project follows a layered architecture based on the **Step Pattern**, **Factory Pattern**, and **POJO models**. Test data is generated dynamically using **JavaFaker**, API operations are encapsulated in reusable step classes, and **Allure** provides detailed execution reports with step-level logging. Every test is fully isolated and performs automatic cleanup of created resources.
+
+---
+
+# Tech Stack
+
+| Layer | Technology |
 |---|---|
-| Java | 11 |
-| Maven | 3.8+ |
-| JUnit | 4.13.2 |
-| REST Assured | 5.3.1 |
-| Allure | 2.21.0 |
-| Lombok | 1.18.28 |
-| JavaFaker | 1.0.2 |
-| Apache HttpClient | 4.5.14 |
+| **Language** | Java 11 |
+| **Test Runner** | JUnit 4.13.2 |
+| **API Testing** | REST Assured 5.3.1 |
+| **Reporting** | Allure 2.21.0 |
+| **Serialization** | Jackson Databind |
+| **Data Generation** | JavaFaker |
+| **Models** | Lombok |
+| **Assertions** | Hamcrest |
+| **Build Tool** | Apache Maven |
 
-## Документация API
+---
 
-[Api-Stellar_Burgers.pdf](Api-Stellar_Burgers.pdf)
+# Project Architecture
 
-## Структура проекта
+The project follows a layered architecture that separates data generation, request execution and test logic.
 
 ```
-src/main/java/
-  model/         — POJO-модели (User, UserCredentials, Order)
-  data/          — тестовые данные (Constants, UserData, OrderData)
-  steps/         — обёртки API-запросов (UserSteps, OrderSteps)
-src/test/java/
-  CreateUserTest.java   — тесты регистрации пользователя
-  LoginUserTest.java    — тесты авторизации
-  CreateOrderTest.java  — тесты создания заказа
+src/
+├── main/java/
+│
+├── data/
+│   ├── Constants.java
+│   ├── UserData.java
+│   └── OrderData.java
+│
+├── model/
+│   ├── User.java
+│   ├── UserCredentials.java
+│   └── Order.java
+│
+├── steps/
+│   ├── UserSteps.java
+│   └── OrderSteps.java
+│
+└── test/java/
+    ├── CreateUserTest.java
+    ├── LoginUserTest.java
+    └── CreateOrderTest.java
 ```
 
-## Запуск тестов
+### Key Design Decisions
+
+- **Step Pattern** — reusable API wrappers encapsulate REST Assured requests and Allure `@Step` annotations.
+- **Factory Pattern** — dedicated factory classes generate valid, invalid and randomized test data.
+- **POJO Models** — request and response bodies are represented as strongly typed Java objects.
+- **Dynamic Test Data** — JavaFaker guarantees unique users for every execution.
+- **Automatic Cleanup** — created users are removed after every test to ensure independence.
+- **Centralized Configuration** — API endpoints and shared constants are stored in a single configuration class.
+
+---
+
+# Implemented Test Scenarios
+
+### User Registration
+
+| Scenario | Expected Result |
+|---|---|
+| Create unique user | 200 + `success=true` |
+| Create duplicate user | 403 |
+| Missing email | 403 |
+| Missing password | 403 |
+| Missing name | 403 |
+
+### User Authentication
+
+| Scenario | Expected Result |
+|---|---|
+| Valid credentials | 200 |
+| Wrong email | 401 |
+| Wrong password | 401 |
+| Non-existent user | 401 |
+
+### Order Creation
+
+| Scenario | Expected Result |
+|---|---|
+| Authorized user | 200 |
+| Unauthorized user | 200 |
+| Missing ingredients | 400 |
+| Invalid ingredient hash | 500 |
+
+---
+
+# Features
+
+- ✅ Step Pattern for reusable API operations
+- ✅ Factory Pattern for generating randomized test data
+- ✅ Strongly typed POJO request models
+- ✅ JavaFaker-generated unique users
+- ✅ Automatic resource cleanup after every test
+- ✅ Validation of both HTTP status codes and response bodies
+- ✅ Allure step annotations for readable reports
+- ✅ Jackson serialization/deserialization
+- ✅ Centralized configuration of endpoints
+- ✅ Independent and repeatable test execution
+
+---
+
+# Running the Project
 
 ```bash
+# Run all tests
 mvn clean test
-```
 
-## Allure-отчёт
-
-После запуска тестов сгенерировать отчёт:
-
-```bash
+# Generate Allure report
 mvn allure:report
+
+# Open Allure report
+mvn allure:serve
+
+# Run a single test class
+mvn test -Dtest=CreateUserTest
 ```
 
-Отчёт доступен в `target/site/allure-maven-plugin/index.html`.
+Allure results are generated in:
 
-## Тест-кейсы
+```
+target/allure-results/
+```
 
-### Создание пользователя
-- уникальный пользователь → 200
-- дубликат → 403
-- без email / password / name → 403
+---
 
-### Логин пользователя
-- существующий пользователь → 200
-- неверный email / пароль / оба → 401
+# What This Project Demonstrates
 
-### Создание заказа
-- с авторизацией + ингредиенты → 200
-- без авторизации → 200
-- без поля ingredients → 400
-- неверный хеш ингредиента → 400
+- REST API automation with REST Assured
+- Layered test architecture
+- Step Pattern
+- Factory Pattern
+- POJO-based request modeling
+- Randomized data generation
+- Independent API testing
+- JSON serialization with Jackson
+- Rich Allure reporting
+- Maven build automation
+
+---
+
+# Notes
+
+- Ingredient identifiers are requested dynamically before executing order tests, ensuring valid request payloads.
+- User accounts created during testing are removed automatically during teardown.
+- One negative test intentionally verifies the application's current behaviour when invalid ingredient hashes are submitted. The API responds with **500 Internal Server Error**, highlighting an existing server-side defect.
+- HTTP status codes are referenced through Apache HttpClient constants, improving readability and avoiding magic numbers.
